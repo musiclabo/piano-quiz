@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ピアノライフ性格診断 | ミュージックラボ</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Noto+Serif+JP:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #fdf6ee;
+    --ivory: #f5ede0;
+    --gold: #c9a96e;
+    --gold-light: #e8d5b0;
+    --gold-dark: #9d7a45;
+    --dark: #2a1f14;
+    --mid: #6b4f32;
+    --text: #3d2b1a;
+    --text-light: #7a6050;
+    --white: #fffdf9;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--cream);
+    color: var(--text);
+    font-family: 'Noto Serif JP', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse at 20% 10%, rgba(201,169,110,0.12) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 90%, rgba(157,122,69,0.10) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(253,246,238,0) 0%, rgba(245,237,224,0.3) 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── SCREEN SYSTEM ── */
+  .screen { display: none; opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .screen.active { display: block; opacity: 1; transform: translateY(0); }
+
+  /* ── START SCREEN ── */
+  #start {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px 24px;
+  }
+  #start.active { display: flex; }
+
+  .logo-mark {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 32px;
+    position: relative;
+  }
+  .logo-mark svg { width: 100%; height: 100%; }
+
+  .badge {
+    display: inline-block;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    color: var(--gold-dark);
+    text-transform: uppercase;
+    border: 1px solid var(--gold-light);
+    padding: 6px 16px;
+    margin-bottom: 28px;
+  }
+
+  h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(28px, 7vw, 44px);
+    font-weight: 300;
+    line-height: 1.3;
+    color: var(--dark);
+    margin-bottom: 8px;
+    letter-spacing: 0.04em;
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--gold-dark);
+  }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--text-light);
+    letter-spacing: 0.08em;
+    margin-bottom: 40px;
+    line-height: 2;
+  }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 32px auto;
+    width: 200px;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--gold-light);
+  }
+  .divider span {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .description {
+    font-size: 14px;
+    line-height: 2;
+    color: var(--text-light);
+    max-width: 420px;
+    margin: 0 auto 48px;
+  }
+
+  .btn-start {
+    display: inline-block;
+    background: var(--dark);
+    color: var(--gold-light);
+    border: none;
+    padding: 18px 56px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 17px;
+    letter-spacing: 0.15em;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+  }
+  .btn-start::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gold-dark);
+    transform: translateX(-100%);
+    transition: transform 0.4s ease;
+  }
+  .btn-start:hover::before { transform: translateX(0); }
+  .btn-start span { position: relative; z-index: 1; }
+  .btn-start:hover { color: var(--cream); }
+
+  .types-preview {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    margin-top: 48px;
+    flex-wrap: wrap;
+  }
+  .type-chip {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--text-light);
+    border: 1px solid var(--gold-light);
+    padding: 5px 12px;
+    background: rgba(255,255,255,0.5);
+  }
+
+  /* ── QUESTION SCREEN ── */
+  #quiz {
+    padding: 60px 0 80px;
+  }
+
+  .progress-bar {
+    height: 2px;
+    background: var(--gold-light);
+    margin-bottom: 48px;
+    position: relative;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold-dark), var(--gold));
+    transition: width 0.6s ease;
+  }
+
+  .q-counter {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 13px;
+    color: var(--gold-dark);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .q-counter::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--gold-light);
+  }
+
+  .q-number {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(64px, 16vw, 96px);
+    font-weight: 300;
+    color: var(--gold-light);
+    line-height: 0.9;
+    margin-bottom: 16px;
+    font-style: italic;
+  }
+
+  .q-text {
+    font-size: clamp(18px, 4.5vw, 24px);
+    font-weight: 400;
+    line-height: 1.7;
+    color: var(--dark);
+    margin-bottom: 40px;
+    letter-spacing: 0.03em;
+  }
+
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px 24px;
+    background: var(--white);
+    border: 1px solid transparent;
+    border-left: 3px solid var(--gold-light);
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-align: left;
+    font-family: 'Noto Serif JP', serif;
+  }
+  .choice:hover {
+    border-left-color: var(--gold-dark);
+    background: var(--ivory);
+    transform: translateX(4px);
+  }
+  .choice.selected {
+    border-left-color: var(--gold-dark);
+    border-color: var(--gold);
+    background: var(--ivory);
+  }
+
+  .choice-letter {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    font-style: italic;
+    color: var(--gold-dark);
+    flex-shrink: 0;
+    width: 20px;
+    line-height: 1.4;
+  }
+
+  .choice-text {
+    font-size: 14px;
+    line-height: 1.9;
+    color: var(--text);
+  }
+
+  .btn-next {
+    margin-top: 40px;
+    display: inline-block;
+    background: transparent;
+    color: var(--dark);
+    border: 1.5px solid var(--dark);
+    padding: 14px 40px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 15px;
+    letter-spacing: 0.2em;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .btn-next.visible {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .btn-next:hover {
+    background: var(--dark);
+    color: var(--cream);
+  }
+
+  /* ── LOADING ── */
+  #loading {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  #loading.active { display: flex; }
+
+  .loading-notes {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 36px;
+  }
+  .note {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--gold);
+    animation: bounce 1.2s ease-in-out infinite;
+  }
+  .note:nth-child(2) { animation-delay: 0.2s; }
+  .note:nth-child(3) { animation-delay: 0.4s; }
+  .note:nth-child(4) { animation-delay: 0.6s; }
+
+  @keyframes bounce {
+    0%, 80%, 100% { transform: scale(0.7); opacity: 0.4; }
+    40% { transform: scale(1.2); opacity: 1; }
+  }
+
+  .loading-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    font-style: italic;
+    color: var(--text-light);
+    letter-spacing: 0.1em;
+  }
+
+  /* ── RESULT SCREEN ── */
+  #result {
+    padding: 60px 0 100px;
+  }
+
+  .result-header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .result-label {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--gold-dark);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .result-type-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(36px, 10vw, 60px);
+    font-weight: 300;
+    font-style: italic;
+    color: var(--dark);
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+
+  .result-type-jp {
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--mid);
+    letter-spacing: 0.1em;
+  }
+
+  .result-icon-wrap {
+    width: 120px;
+    height: 120px;
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 32px auto;
+    font-size: 52px;
+    background: var(--white);
+    box-shadow: 0 0 40px rgba(201,169,110,0.2);
+    animation: glow 3s ease-in-out infinite;
+  }
+
+  @keyframes glow {
+    0%, 100% { box-shadow: 0 0 40px rgba(201,169,110,0.2); }
+    50% { box-shadow: 0 0 60px rgba(201,169,110,0.4); }
+  }
+
+  .result-card {
+    background: var(--white);
+    border: 1px solid var(--gold-light);
+    padding: 40px 36px;
+    margin-bottom: 28px;
+    position: relative;
+  }
+  .result-card::before {
+    content: '';
+    position: absolute;
+    top: -1px; left: 24px;
+    width: 40px; height: 3px;
+    background: var(--gold);
+  }
+
+  .result-card h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 14px;
+    letter-spacing: 0.2em;
+    color: var(--gold-dark);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .result-card p {
+    font-size: 14px;
+    line-height: 2.2;
+    color: var(--text);
+  }
+
+  .traits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .trait {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--gold-dark);
+    border: 1px solid var(--gold-light);
+    padding: 5px 14px;
+    background: var(--ivory);
+  }
+
+  /* CTA Section */
+  .cta-section {
+    background: var(--dark);
+    padding: 48px 36px;
+    text-align: center;
+    margin-top: 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .cta-section::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -20%;
+    width: 80px;
+    height: 200%;
+    background: rgba(201,169,110,0.06);
+    transform: rotate(15deg);
+  }
+
+  .cta-label {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .cta-text {
+    font-size: 14px;
+    line-height: 2.1;
+    color: var(--gold-light);
+    margin-bottom: 32px;
+  }
+  .cta-text strong {
+    color: var(--gold);
+    font-weight: 500;
+  }
+
+  .btn-cta {
+    display: inline-block;
+    background: var(--gold);
+    color: var(--dark);
+    border: none;
+    padding: 18px 48px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 16px;
+    letter-spacing: 0.15em;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    font-weight: 400;
+  }
+  .btn-cta:hover {
+    background: var(--gold-light);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+
+  .btn-retry {
+    display: block;
+    margin: 32px auto 0;
+    background: transparent;
+    color: var(--text-light);
+    border: none;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── ORNAMENT ── */
+  .ornament {
+    text-align: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    color: var(--gold-light);
+    letter-spacing: 12px;
+    margin: 32px 0;
+  }
+
+  /* ── Piano keys deco ── */
+  .keys-deco {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    margin: 40px 0 20px;
+  }
+  .key {
+    width: 24px;
+    height: 72px;
+    background: var(--white);
+    border: 1px solid var(--gold-light);
+    border-radius: 0 0 4px 4px;
+    position: relative;
+    transition: transform 0.15s ease;
+  }
+  .key:hover { transform: scaleY(0.96); }
+  .key.black {
+    width: 16px;
+    height: 46px;
+    background: var(--dark);
+    margin: 0 -8px;
+    z-index: 1;
+    border-radius: 0 0 3px 3px;
+  }
+  .key.active { background: var(--gold-light); }
+
+  @media (max-width: 480px) {
+    .result-card { padding: 28px 20px; }
+    .cta-section { padding: 40px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ START SCREEN ══ -->
+<div id="start" class="screen active">
+  <div class="container">
+    <div class="logo-mark">
+      <svg viewBox="0 0 80 80" fill="none">
+        <circle cx="40" cy="40" r="38" stroke="#c9a96e" stroke-width="1"/>
+        <circle cx="40" cy="40" r="30" stroke="#c9a96e" stroke-width="0.5" stroke-dasharray="4 4"/>
+        <text x="40" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="28" fill="#c9a96e" font-style="italic">M</text>
+      </svg>
+    </div>
+
+    <div class="badge">Music Lab × Special Gift</div>
+
+    <h1>あなたの<em>ピアノライフ</em><br>性格診断</h1>
+
+    <div class="divider"><span>✦</span></div>
+
+    <p class="description">
+      4つの質問で、あなたの「ピアノとの向き合い方」がわかります。<br>
+      診断結果から、あなただけの<br>「挫折しないピアノライフの作り方」をご提案します。
+    </p>
+
+    <button class="btn-start" onclick="startQuiz()">
+      <span>診断をはじめる</span>
+    </button>
+
+    <div class="types-preview">
+      <span class="type-chip">🌙 癒やしタイプ</span>
+      <span class="type-chip">⚒ 職人タイプ</span>
+      <span class="type-chip">✨ 社交タイプ</span>
+      <span class="type-chip">🔍 探求タイプ</span>
+    </div>
+
+    <div class="keys-deco">
+      <div class="key"></div>
+      <div class="key black"></div>
+      <div class="key"></div>
+      <div class="key black"></div>
+      <div class="key"></div>
+      <div class="key"></div>
+      <div class="key black"></div>
+      <div class="key"></div>
+      <div class="key black"></div>
+      <div class="key"></div>
+      <div class="key black"></div>
+      <div class="key"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ QUIZ SCREEN ══ -->
+<div id="quiz" class="screen">
+  <div class="container">
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <div class="q-counter" id="qCounter">Question 1 / 4</div>
+    <div class="q-number" id="qNumber">01</div>
+    <div class="q-text" id="qText"></div>
+    <div class="choices" id="choices"></div>
+    <button class="btn-next" id="btnNext" onclick="nextQuestion()">
+      次の質問へ →
+    </button>
+  </div>
+</div>
+
+<!-- ══ LOADING SCREEN ══ -->
+<div id="loading" class="screen">
+  <div>
+    <div class="loading-notes">
+      <div class="note"></div>
+      <div class="note"></div>
+      <div class="note"></div>
+      <div class="note"></div>
+    </div>
+    <p class="loading-text">あなたのタイプを分析しています…</p>
+  </div>
+</div>
+
+<!-- ══ RESULT SCREEN ══ -->
+<div id="result" class="screen">
+  <div class="container">
+    <div class="result-header">
+      <div class="result-label">Your Piano Type</div>
+      <div class="result-type-name" id="resultTypeName"></div>
+      <div class="result-type-jp" id="resultTypeJp"></div>
+      <div class="result-icon-wrap" id="resultIcon"></div>
+    </div>
+
+    <div class="result-card">
+      <h3>あなたについて</h3>
+      <p id="resultDesc"></p>
+      <div class="traits" id="resultTraits"></div>
+    </div>
+
+    <div class="result-card">
+      <h3>挫折しがちなパターン</h3>
+      <p id="resultPitfall"></p>
+    </div>
+
+    <div class="result-card">
+      <h3>あなたへのアドバイス</h3>
+      <p id="resultAdvice"></p>
+    </div>
+
+    <div class="ornament">· · ✦ · ·</div>
+
+    <div class="cta-section">
+      <div class="cta-label">Special Video</div>
+      <p class="cta-text">
+        <strong>あなたのタイプに合わせた<br>「挫折しない方法」</strong>を<br>
+        この動画で詳しくお話しています。<br><br>
+        ミュージックラボだから伝えられる<br>大人女性のためのピアノの楽しみ方を、<br>ぜひご覧ください。
+      </p>
+      <a href="#" class="btn-cta" id="ctaBtn">動画を見る →</a>
+    </div>
+
+    <button class="btn-retry" onclick="resetQuiz()">もう一度診断する</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    text: "ピアノを弾くとき、一番幸せを感じる瞬間は？",
+    choices: [
+      { label: "A", text: "美しい和音に包まれて、一人の世界に浸っているとき", type: "H" },
+      { label: "B", text: "難しいフレーズが指に馴染んで、完璧に弾けたとき", type: "P" },
+      { label: "C", text: "誰かに「素敵な曲だね」と喜んでもらえたとき", type: "S" },
+      { label: "D", text: "コードの仕組みがわかって「なるほど！」と納得したとき", type: "E" }
+    ]
+  },
+  {
+    text: "やる気が落ちてしまうのは、どんな時ですか？",
+    choices: [
+      { label: "A", text: "単調なハノンなどの基礎練習が延々と続くとき", type: "H" },
+      { label: "B", text: "忙しくて、まとまった練習時間が取れないとき", type: "P" },
+      { label: "C", text: "一人で黙々と弾いていて、手応えがわからなくなったとき", type: "S" },
+      { label: "D", text: "楽譜の通りに弾くだけで、工夫の余地がないと感じるとき", type: "E" }
+    ]
+  },
+  {
+    text: "理想のピアノライフを一言で表すなら？",
+    choices: [
+      { label: "A", text: "疲れた日の夜に、静かに音楽の世界へ逃げ込める時間", type: "H" },
+      { label: "B", text: "憧れの曲を、完成度高く弾きこなせるようになること", type: "P" },
+      { label: "C", text: "家族や友人と、音楽で笑顔になれる素敵な時間", type: "S" },
+      { label: "D", text: "耳コピやアレンジで、自分だけの音楽を作り出すこと", type: "E" }
+    ]
+  },
+  {
+    text: "憧れる音楽のイメージは？",
+    choices: [
+      { label: "A", text: "しっとりとしたジャズ・ボッサノバ。夜のバーで流れるような曲", type: "H" },
+      { label: "B", text: "ショパンやドビュッシー。磨き上げられた、洗練されたクラシック", type: "P" },
+      { label: "C", text: "みんなが知っている華やかなポップス。場を盛り上げられる曲", type: "S" },
+      { label: "D", text: "ジャズのコード進行やアドリブ。理論を活かした即興演奏", type: "E" }
+    ]
+  }
+];
+
+const types = {
+  H: {
+    name: "The Healer",
+    jp: "癒やしタイプ",
+    icon: "🌙",
+    traits: ["内省的", "感受性豊か", "マイペース", "世界観が独自"],
+    desc: "音楽はあなたにとって、心の避難場所。誰かのためではなく、自分自身を満たすために弾きたいタイプです。美しい和音や心地よいメロディーに包まれる時間を何より大切にしています。感性が豊かで、音楽の情景をリアルに想い描く力があります。",
+    pitfall: "「きちんと弾かなければ」というプレッシャーや、進歩が見えにくい時期に練習が億劫になりがちです。曲に縛られすぎると、音楽の楽しさを見失ってしまうことも。",
+    advice: "まずは「完璧に弾く」よりも「好きな音を楽しむ」を優先して。コードを覚えれば、楽譜がなくても自由に弾けるようになります。ミュージックラボの「コード奏法」は、まさにあなたのような方のために生まれました。",
+    video: "#video-healer"
+  },
+  P: {
+    name: "The Craftsman",
+    jp: "職人タイプ",
+    icon: "⚒",
+    traits: ["向上心旺盛", "完璧主義", "継続力あり", "こだわりが強い"],
+    desc: "「弾けるようになる」プロセスそのものに喜びを感じる、努力家タイプ。難しいパッセージを少しずつ克服していく達成感が大好きです。目標を決めたら粘り強く取り組める、とても芯の強い方です。",
+    pitfall: "完璧主義ゆえに、「もっとうまく弾けなければ」と自分を追い詰めてしまいがち。忙しい時期に練習できない罪悪感から、ピアノ自体を遠ざけてしまうことが挫折の原因に。",
+    advice: "「今日は5分だけでも弾けた」と小さな達成を積み重ねることが鍵。完璧な演奏より「弾き続けること」を優先してみてください。コードを使えば、短い時間でも曲のエッセンスを楽しめます。",
+    video: "#video-craftsman"
+  },
+  S: {
+    name: "The Socialite",
+    jp: "社交タイプ",
+    icon: "✨",
+    traits: ["人思い", "共感力高い", "表現豊か", "場を明るくする"],
+    desc: "音楽で誰かを笑顔にしたい、その想いがあなたのエネルギー源。誰かに喜んでもらえる瞬間が、練習のモチベーションになります。コミュニティや仲間の存在が大きな力になる、温かい人間性の持ち主です。",
+    pitfall: "一人での練習が孤独に感じられ、「うまく弾けないのに披露するなんて…」という気持ちから自信をなくしやすいことも。励ましてくれる環境がないと、モチベーションが下がりやすいです。",
+    advice: "ミュージックラボのオンラインコミュニティは、まさにあなたのためにあります。同じように音楽を楽しみたい仲間と繋がることで、練習が何倍も楽しくなります。弾けなくても、仲間がいれば大丈夫。",
+    video: "#video-socialite"
+  },
+  E: {
+    name: "The Explorer",
+    jp: "探求タイプ",
+    icon: "🔍",
+    traits: ["知的好奇心旺盛", "分析思考", "創造性豊か", "理論派"],
+    desc: "「なぜこの音が心地いいの？」「この曲をアレンジしたら？」と、音楽の仕組みそのものに興味を持つ知的なタイプ。理論を学ぶことで音楽の世界が広がる喜びを知っており、コードや即興演奏への関心が高いです。",
+    pitfall: "楽譜を忠実に弾くだけでは物足りなさを感じ、飽きてしまうことが。また、理論が先走って「弾く」こと自体が後回しになるパターンも。",
+    advice: "コードを覚えれば、あなたの探求心は一気に爆発します！ジャズのコード進行、耳コピ、アドリブ…ミュージックラボでは、音楽理論を実際の演奏に結びつけて学べます。あなたの「知りたい」気持ちを存分に活かせる場所です。",
+    video: "#video-explorer"
+  }
+};
+
+let answers = [];
+let currentQ = 0;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.remove('active');
+    s.style.display = 'none';
+  });
+  const el = document.getElementById(id);
+  el.style.display = (id === 'start' || id === 'loading') ? 'flex' : 'block';
+  setTimeout(() => el.classList.add('active'), 10);
+}
+
+function startQuiz() {
+  answers = [];
+  currentQ = 0;
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  document.getElementById('qCounter').textContent = `Question ${currentQ + 1} / ${questions.length}`;
+  document.getElementById('qNumber').textContent = String(currentQ + 1).padStart(2, '0');
+  document.getElementById('qText').textContent = q.text;
+  document.getElementById('progressFill').style.width = `${(currentQ / questions.length) * 100}%`;
+
+  const btnNext = document.getElementById('btnNext');
+  btnNext.classList.remove('visible');
+  btnNext.textContent = currentQ < questions.length - 1 ? '次の質問へ →' : '診断結果を見る →';
+
+  const choicesEl = document.getElementById('choices');
+  choicesEl.innerHTML = '';
+  q.choices.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.innerHTML = `<span class="choice-letter">${c.label}</span><span class="choice-text">${c.text}</span>`;
+    btn.onclick = () => selectChoice(i, c.type, btn);
+    choicesEl.appendChild(btn);
+  });
+}
+
+function selectChoice(i, type, btn) {
+  document.querySelectorAll('.choice').forEach(c => c.classList.remove('selected'));
+  btn.classList.add('selected');
+  answers[currentQ] = type;
+  document.getElementById('btnNext').classList.add('visible');
+}
+
+function nextQuestion() {
+  if (answers[currentQ] === undefined) return;
+  currentQ++;
+  if (currentQ < questions.length) {
+    renderQuestion();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    showLoading();
+  }
+}
+
+function showLoading() {
+  showScreen('loading');
+  setTimeout(showResult, 2000);
+}
+
+function showResult() {
+  // Count types
+  const count = { H: 0, P: 0, S: 0, E: 0 };
+  answers.forEach(t => count[t]++);
+  const topType = Object.entries(count).sort((a, b) => b[1] - a[1])[0][0];
+  const t = types[topType];
+
+  document.getElementById('resultTypeName').textContent = t.name;
+  document.getElementById('resultTypeJp').textContent = t.jp;
+  document.getElementById('resultIcon').textContent = t.icon;
+  document.getElementById('resultDesc').textContent = t.desc;
+  document.getElementById('resultPitfall').textContent = t.pitfall;
+  document.getElementById('resultAdvice').textContent = t.advice;
+
+  const traitsEl = document.getElementById('resultTraits');
+  traitsEl.innerHTML = t.traits.map(tr => `<span class="trait">${tr}</span>`).join('');
+
+  const ctaBtn = document.getElementById('ctaBtn');
+  ctaBtn.href = t.video;
+
+  showScreen('result');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetQuiz() {
+  showScreen('start');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
